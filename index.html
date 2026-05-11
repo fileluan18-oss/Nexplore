@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexplore Chat</title>
+    <style>
+        /* Estilos Base */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #d1d7db; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+        }
+        
+        /* TELA DE LOGIN NEXPLORE */
+        #auth-container { 
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%; 
+            background: #f0f2f5; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            z-index: 1000; 
+        }
+
+        .nexplore-logo {
+            color: #075e54;
+            font-size: 42px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            letter-spacing: -1px;
+        }
+
+        #auth-box { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 3px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+            width: 350px; 
+            box-shadow: 0 17px 50px 0 rgba(0,0,0,.19); 
+        }
+
+        #auth-box input { 
+            padding: 12px; 
+            border: 1px solid #ddd; 
+            border-radius: 5px; 
+            outline: none; 
+            font-size: 15px;
+        }
+
+        .auth-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        
+        .auth-buttons button { 
+            padding: 12px; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            border: none; 
+            font-weight: bold; 
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        #btn-login { background: #00a884; color: white; }
+        #btn-login:hover { background: #008f72; }
+        #btn-signup { background: transparent; color: #075e54; border: 1px solid #075e54; }
+        #btn-signup:hover { background: #f0f0f0; }
+
+        /* ESTRUTURA DO CHAT */
+        #chat-container { 
+            width: 450px; 
+            height: 90vh; 
+            background: white; 
+            display: none; 
+            flex-direction: column; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            overflow: hidden; 
+        }
+
+        #header { 
+            background: #075e54; 
+            color: white; 
+            padding: 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-weight: bold; 
+        }
+
+        #logout-btn { 
+            background: rgba(255,255,255,0.2); 
+            border: none; 
+            color: white; 
+            padding: 5px 10px; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-size: 12px; 
+        }
+        
+        #messages { 
+            flex: 1; 
+            padding: 20px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+            background-color: #efeae2;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); 
+        }
+        
+        .message { 
+            max-width: 80%; 
+            padding: 8px 12px; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            position: relative; 
+            word-wrap: break-word; 
+            box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+        }
+        .sent { align-self: flex-end; background: #dcf8c6; }
+        .received { align-self: flex-start; background: #fff; }
+        
+        .user-label { 
+            font-size: 11px; 
+            color: #075e54; 
+            display: block; 
+            margin-bottom: 2px; 
+            font-weight: bold; 
+        }
+
+        #input-area { display: flex; padding: 10px 15px; background: #f0f2f5; }
+        #msg-input { 
+            flex: 1; 
+            padding: 10px 15px; 
+            border: none; 
+            border-radius: 8px; 
+            outline: none; 
+            font-size: 15px;
+        }
+        #send-btn { 
+            background: transparent; 
+            color: #54656f; 
+            border: none; 
+            font-size: 22px; 
+            margin-left: 10px; 
+            cursor: pointer; 
+        }
+    </style>
+</head>
+<body>
+
+<div id="auth-container">
+    <div class="nexplore-logo">Nexplore</div>
+    <div id="auth-box">
+        <input type="email" id="email-input" placeholder="E-mail">
+        <input type="password" id="pass-input" placeholder="Senha">
+        <div class="auth-buttons">
+            <button id="btn-login">Entrar</button>
+            <button id="btn-signup">Criar Conta Nexplore</button>
+        </div>
+        <p id="auth-error" style="color: red; font-size: 12px; text-align: center; margin: 5px 0 0 0;"></p>
+    </div>
+</div>
+
+<div id="chat-container">
+    <div id="header">
+        <span>Nexplore Chat</span>
+        <button id="logout-btn">Sair</button>
+    </div>
+    <div id="messages"></div>
+    <form id="input-area">
+        <input type="text" id="msg-input" placeholder="Digite uma mensagem..." autocomplete="off">
+        <button type="submit" id="send-btn">➤</button>
+    </form>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAmLzUwcQfOCtCx0aar6ZzUgwcoTCorpaU",
+        authDomain: "nexplore-d4faa.firebaseapp.com",
+        projectId: "nexplore-d4faa",
+        storageBucket: "nexplore-d4faa.firebasestorage.app",
+        messagingSenderId: "460522173622",
+        appId: "1:460522173622:web:9513f00eaf90fe07f72217"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const messagesRef = collection(db, "messages");
+
+    const authContainer = document.getElementById('auth-container');
+    const chatContainer = document.getElementById('chat-container');
+    const messagesDiv = document.getElementById('messages');
+    const msgForm = document.getElementById('input-area');
+    const msgInput = document.getElementById('msg-input');
+
+    // Monitor de Sessão
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            authContainer.style.display = 'none';
+            chatContainer.style.display = 'flex';
+            carregarMensagens();
+        } else {
+            authContainer.style.display = 'flex';
+            chatContainer.style.display = 'none';
+        }
+    });
+
+    // Ação de Cadastro
+    document.getElementById('btn-signup').onclick = async () => {
+        const email = document.getElementById('email-input').value;
+        const pass = document.getElementById('pass-input').value;
+        try { await createUserWithEmailAndPassword(auth, email, pass); } 
+        catch (e) { document.getElementById('auth-error').innerText = e.message; }
+    };
+
+    // Ação de Login
+    document.getElementById('btn-login').onclick = async () => {
+        const email = document.getElementById('email-input').value;
+        const pass = document.getElementById('pass-input').value;
+        try { await signInWithEmailAndPassword(auth, email, pass); } 
+        catch (e) { document.getElementById('auth-error').innerText = e.message; }
+    };
+
+    document.getElementById('logout-btn').onclick = () => signOut(auth);
+
+    // Enviar Mensagem
+    msgForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const text = msgInput.value.trim();
+        if (text && auth.currentUser) {
+            await addDoc(messagesRef, {
+                text: text,
+                uid: auth.currentUser.uid,
+                email: auth.currentUser.email,
+                createdAt: serverTimestamp()
+            });
+            msgInput.value = '';
+        }
+    };
+
+    // Ouvir Mensagens
+    function carregarMensagens() {
+        const q = query(messagesRef, orderBy("createdAt", "asc"));
+        onSnapshot(q, (snapshot) => {
+            messagesDiv.innerHTML = '';
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                const isMe = data.uid === auth.currentUser.uid;
+                const msgElement = document.createElement('div');
+                msgElement.classList.add('message', isMe ? 'sent' : 'received');
+                msgElement.innerHTML = `
+                    <span class="user-label">${isMe ? 'Você' : data.email}</span>
+                    ${data.text}
+                `;
+                messagesDiv.appendChild(msgElement);
+            });
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        });
+    }
+</script>
+
+</body>
+</html>
